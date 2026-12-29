@@ -53,6 +53,34 @@ const UploadPage: React.FC = () => {
   const [friendPreviews, setFriendPreviews] = useState<{ id: string; url: string; name: string }[]>(
     friendPhotos.map(f => ({ id: f._id, url: f.imageUrl, name: f.name }))
   );
+  const [friendOriginals, setFriendOriginals] = useState<Record<string, string>>({});
+  const [editingFriend, setEditingFriend] = useState<string | null>(null);
+  const [friendCrop, setFriendCrop] = useState({ x: 0, y: 0 });
+  const [friendZoom, setFriendZoom] = useState(1);
+  const [friendRotation, setFriendRotation] = useState(0);
+  const [friendName, setFriendName] = useState('');
+  const [friendArea, setFriendArea] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
+
+  const editFriend = (id: string) => {
+    setFriendName(friendPreviews.find(f => f.id === id)?.name || '');
+    setFriendCrop({ x: 0, y: 0 });
+    setFriendZoom(1);
+    setFriendRotation(0);
+    setFriendArea(null);
+    setEditingFriend(id);
+  };
+
+  const saveFriendCrop = async () => {
+    const friend = friendPreviews.find(f => f.id === editingFriend);
+    if (!friend || !friendArea) return;
+    try {
+      const url = await getCroppedImg(friendOriginals[friend.id] || friend.url, friendArea, friendRotation);
+      setFriendPreviews(prev => prev.map(f => f.id === friend.id ? { ...f, url, name: friendName.trim() || 'Friend' } : f));
+      setEditingFriend(null);
+    } catch {
+      toast.error('Could not crop this photo. Please try another image.');
+    }
+  };
   const [step, setStep] = useState<'player' | 'friends'>(playerImage ? 'friends' : 'player');
 
   // Player dropzone
@@ -109,8 +137,9 @@ const UploadPage: React.FC = () => {
         const newFriend = {
           id: `local-${Date.now()}-${Math.random()}`,
           url: reader.result as string,
-          name: file.name.replace(/\.[^.]+$/, ''),
+          name: 'Friend',
         };
+        setFriendOriginals(prev => ({ ...prev, [newFriend.id]: newFriend.url }));
         setFriendPreviews(prev => [...prev, newFriend]);
       };
       reader.readAsDataURL(file);
@@ -298,15 +327,18 @@ const UploadPage: React.FC = () => {
                       transition={{ delay: i * 0.03 }}
                     >
                       <div className="aspect-square rounded-full overflow-hidden border-2 border-[#FF4D8D]/50">
-                        <img src={friend.url} alt={friend.name} className="w-full h-full object-cover" />
+                        <img src={friend.url} alt="Friend photo" className="w-full h-full object-cover" />
                       </div>
                       <button
                         onClick={() => removeFriend(friend.id)}
-                        className="absolute -top-1 -right-1 w-6 h-6 bg-red-500 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                        aria-label="Remove friend photo"
+                        className="absolute -top-1 -right-1 w-6 h-6 bg-red-500 rounded-full flex items-center justify-center"
                       >
                         <Trash2 size={12} />
                       </button>
-                      <p className="text-[10px] text-center text-[#94a3b8] mt-1 truncate">{friend.name}</p>
+                      <button onClick={() => editFriend(friend.id)} className="block w-full text-xs text-center text-[#94a3b8] hover:text-white mt-1">
+                        Adjust
+                      </button>
                     </motion.div>
                   ))}
                 </div>
@@ -330,6 +362,39 @@ const UploadPage: React.FC = () => {
             </motion.div>
           </motion.div>
         )}
+        {editingFriend && (() => {
+          const friend = friendPreviews.find(f => f.id === editingFriend);
+          if (!friend) return null;
+          return (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true" aria-label="Adjust friend photo">
+              <GlassCard className="w-full max-w-md max-h-full overflow-y-auto">
+                <h2 className="text-xl font-bold text-center mb-3">Adjust friend photo</h2>
+                <div className="relative w-full aspect-square max-h-[45vh] rounded-xl overflow-hidden">
+                  <Cropper image={friendOriginals[friend.id] || friend.url} crop={friendCrop} zoom={friendZoom}
+                    rotation={friendRotation} aspect={1} cropShape="round" onCropChange={setFriendCrop}
+                    onZoomChange={setFriendZoom} onCropComplete={(_, pixels) => setFriendArea(pixels)} />
+                </div>
+                <p className="text-sm text-[#94a3b8] text-center my-3">Drag to center the face and adjust zoom.</p>
+                <label className="block text-sm mb-4">
+                  Name shown when eaten
+                  <input value={friendName} onChange={e => setFriendName(e.target.value)} maxLength={40}
+                    className="block w-full mt-1 px-3 py-2 rounded-lg bg-white/10 border border-white/20" />
+                </label>
+                <div className="flex items-center justify-center gap-3 mb-4">
+                  <ZoomOut size={18} />
+                  <input aria-label="Friend photo zoom" type="range" min="1" max="3" step="0.1" value={friendZoom}
+                    onChange={e => setFriendZoom(Number(e.target.value))} />
+                  <ZoomIn size={18} />
+                  <button aria-label="Rotate photo" onClick={() => setFriendRotation(r => r + 90)}><RotateCw size={20} /></button>
+                </div>
+                <div className="flex gap-3">
+                  <button className="btn-secondary flex-1" onClick={() => setEditingFriend(null)}>Cancel</button>
+                  <button className="btn-primary flex-1" onClick={saveFriendCrop} disabled={!friendArea}>Save</button>
+                </div>
+              </GlassCard>
+            </div>
+          );
+        })()}
       </div>
     </div>
   );
