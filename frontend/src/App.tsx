@@ -1,15 +1,14 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
-import { AnimatePresence } from 'framer-motion';
 import { AuthProvider } from './context/AuthContext';
 import LandingPage from './pages/LandingPage';
 import AuthPage from './pages/AuthPage';
-import UploadPage from './pages/UploadPage';
-import GameModePage from './pages/GameModePage';
-import GamePage from './pages/GamePage';
-import LeaderboardPage from './pages/LeaderboardPage';
-import ProfilePage from './pages/ProfilePage';
+const UploadPage = lazy(() => import('./pages/UploadPage'));
+const GameModePage = lazy(() => import('./pages/GameModePage'));
+const GamePage = lazy(() => import('./pages/GamePage'));
+const LeaderboardPage = lazy(() => import('./pages/LeaderboardPage'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 
 const App: React.FC = () => {
   return (
@@ -30,7 +29,7 @@ const App: React.FC = () => {
             duration: 3000,
           }}
         />
-        <AnimatePresence mode="wait">
+        <Suspense fallback={<div role="status" className="min-h-screen flex items-center justify-center">Loading…</div>}>
           <Routes>
             <Route path="/" element={<LandingPage />} />
             <Route path="/auth" element={<AuthPage />} />
@@ -41,7 +40,7 @@ const App: React.FC = () => {
             <Route path="/leaderboard" element={<LeaderboardPage />} />
             <Route path="/profile" element={<ProfilePage />} />
           </Routes>
-        </AnimatePresence>
+        </Suspense>
       </AuthProvider>
     </Router>
   );

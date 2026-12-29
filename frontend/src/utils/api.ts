@@ -30,7 +30,7 @@ export const authAPI = {
     api.post('/auth/register', data),
   login: (data: { email: string; password: string }) =>
     api.post('/auth/login', data),
-  guest: () => api.post('/auth/guest', undefined, { timeout: 2500 }),
+  guest: () => api.post('/auth/guest', undefined, { timeout: 1000 }),
   getMe: () => api.get('/auth/me'),
 };
 

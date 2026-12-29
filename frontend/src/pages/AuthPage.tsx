@@ -13,6 +13,7 @@ const AuthPage: React.FC = () => {
   const [password, setPassword] = useState('');
   const [username, setUsername] = useState('');
   const [loading, setLoading] = useState(false);
+  const [guestLoading, setGuestLoading] = useState(false);
   const { login, register, loginAsGuest } = useAuth();
   const navigate = useNavigate();
 
@@ -35,7 +36,7 @@ const AuthPage: React.FC = () => {
   };
 
   const handleGuest = async () => {
-    setLoading(true);
+    setGuestLoading(true);
     try {
       await loginAsGuest();
       toast.success('Playing as guest! 🐍');
@@ -43,7 +44,7 @@ const AuthPage: React.FC = () => {
     } catch {
       toast.error('Failed to start guest session');
     } finally {
-      setLoading(false);
+      setGuestLoading(false);
     }
   };
 
@@ -131,7 +132,7 @@ const AuthPage: React.FC = () => {
               className="btn-primary w-full flex items-center justify-center gap-2"
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
-              disabled={loading}
+              disabled={loading || guestLoading}
             >
               {loading ? (
                 <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -177,12 +178,13 @@ const AuthPage: React.FC = () => {
             </motion.a>
 
             <motion.button
+              type="button"
               className="w-full py-3 text-[#94a3b8] hover:text-white transition-colors text-sm font-medium"
               onClick={handleGuest}
               whileTap={{ scale: 0.98 }}
-              disabled={loading}
+              disabled={loading || guestLoading}
             >
-              🎮 Continue as Guest
+              {guestLoading ? 'Starting guest session…' : '🎮 Continue as Guest'}
             </motion.button>
           </div>
 
