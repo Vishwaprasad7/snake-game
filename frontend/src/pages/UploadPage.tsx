@@ -131,7 +131,7 @@ const UploadPage: React.FC = () => {
   const onFriendDrop = useCallback((files: File[]) => {
     const remaining = 50 - friendPreviews.length;
     const toAdd = files.slice(0, remaining);
-    toAdd.forEach(file => {
+    toAdd.forEach((file, index) => {
       const reader = new FileReader();
       reader.onload = () => {
         const newFriend = {
@@ -141,6 +141,14 @@ const UploadPage: React.FC = () => {
         };
         setFriendOriginals(prev => ({ ...prev, [newFriend.id]: newFriend.url }));
         setFriendPreviews(prev => [...prev, newFriend]);
+        if (index === 0) {
+          setFriendName('Friend');
+          setFriendCrop({ x: 0, y: 0 });
+          setFriendZoom(1);
+          setFriendRotation(0);
+          setFriendArea(null);
+          setEditingFriend(newFriend.id);
+        }
       };
       reader.readAsDataURL(file);
     });
@@ -336,8 +344,8 @@ const UploadPage: React.FC = () => {
                       >
                         <Trash2 size={12} />
                       </button>
-                      <button onClick={() => editFriend(friend.id)} className="block w-full text-xs text-center text-[#94a3b8] hover:text-white mt-1">
-                        Adjust
+                      <button onClick={() => editFriend(friend.id)} className="block w-full text-xs font-semibold text-center text-white bg-[#6C63FF] hover:bg-[#5A52D5] rounded-lg px-2 py-2 mt-2">
+                        Re-crop
                       </button>
                     </motion.div>
                   ))}
