@@ -207,6 +207,10 @@ body {
   -webkit-user-select: none;
 }
 
+@media (min-width: 640px) and (pointer: fine) {
+  .mobile-direction-controls { display: none; }
+}
+
 /* Score card */
 .score-gradient {
   background: linear-gradient(135deg, #1a1040 0%, #0d1528 50%, #0a1a2e 100%);

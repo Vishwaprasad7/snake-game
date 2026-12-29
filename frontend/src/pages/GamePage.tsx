@@ -8,6 +8,7 @@ import { useSoundManager } from '../hooks/useSoundManager';
 import { GameMode, GameState } from '../types';
 import { getComboMultiplier, formatTime } from '../utils/constants';
 import GlassCard from '../components/GlassCard';
+import MobileControls from '../components/MobileControls';
 import toast from 'react-hot-toast';
 
 const GamePage: React.FC = () => {
@@ -399,37 +400,7 @@ const GamePage: React.FC = () => {
         </AnimatePresence>
       </div>
 
-      {/* Mobile virtual buttons */}
-      <div className="mt-4 sm:hidden">
-        <div className="flex flex-col items-center gap-2">
-          <button
-            onTouchStart={() => engineRef.current?.setDirection('up')}
-            className="glass w-14 h-14 rounded-xl flex items-center justify-center text-2xl active:bg-white/10"
-          >
-            ↑
-          </button>
-          <div className="flex gap-2">
-            <button
-              onTouchStart={() => engineRef.current?.setDirection('left')}
-              className="glass w-14 h-14 rounded-xl flex items-center justify-center text-2xl active:bg-white/10"
-            >
-              ←
-            </button>
-            <button
-              onTouchStart={() => engineRef.current?.setDirection('down')}
-              className="glass w-14 h-14 rounded-xl flex items-center justify-center text-2xl active:bg-white/10"
-            >
-              ↓
-            </button>
-            <button
-              onTouchStart={() => engineRef.current?.setDirection('right')}
-              className="glass w-14 h-14 rounded-xl flex items-center justify-center text-2xl active:bg-white/10"
-            >
-              →
-            </button>
-          </div>
-        </div>
-      </div>
+      <MobileControls onDirection={direction => engineRef.current?.setDirection(direction)} />
     </div>
   );
 };
