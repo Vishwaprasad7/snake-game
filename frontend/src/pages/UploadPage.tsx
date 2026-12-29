@@ -9,18 +9,29 @@ import ParticleBackground from '../components/ParticleBackground';
 import GlassCard from '../components/GlassCard';
 import toast from 'react-hot-toast';
 
-// Helper to get cropped image
-const getCroppedImg = (imageSrc: string, crop: any): Promise<string> => {
-  return new Promise((resolve) => {
+// Crop in the rotated image's coordinate space, as returned by react-easy-crop.
+const getCroppedImg = (imageSrc: string, crop: { x: number; y: number; width: number; height: number }, rotation: number): Promise<string> => {
+  return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => {
+      const radians = rotation * Math.PI / 180;
+      const width = Math.abs(Math.cos(radians) * img.width) + Math.abs(Math.sin(radians) * img.height);
+      const height = Math.abs(Math.sin(radians) * img.width) + Math.abs(Math.cos(radians) * img.height);
+      const rotated = document.createElement('canvas');
+      rotated.width = Math.round(width);
+      rotated.height = Math.round(height);
+      const rotatedCtx = rotated.getContext('2d')!;
+      rotatedCtx.translate(rotated.width / 2, rotated.height / 2);
+      rotatedCtx.rotate(radians);
+      rotatedCtx.drawImage(img, -img.width / 2, -img.height / 2);
       const canvas = document.createElement('canvas');
-      canvas.width = crop.width;
-      canvas.height = crop.height;
+      canvas.width = 512;
+      canvas.height = 512;
       const ctx = canvas.getContext('2d')!;
-      ctx.drawImage(img, crop.x, crop.y, crop.width, crop.height, 0, 0, crop.width, crop.height);
-      resolve(canvas.toDataURL('image/jpeg', 0.9));
+      ctx.drawImage(rotated, crop.x, crop.y, crop.width, crop.height, 0, 0, 512, 512);
+      resolve(canvas.toDataURL('image/jpeg', 0.92));
     };
+    img.onerror = () => reject(new Error('Unable to load photo'));
     img.src = imageSrc;
   });
 };
@@ -31,6 +42,7 @@ const UploadPage: React.FC = () => {
 
   // Player image state
   const [playerSrc, setPlayerSrc] = useState<string | null>(playerImage);
+  const [originalSrc, setOriginalSrc] = useState<string | null>(playerImage);
   const [cropMode, setCropMode] = useState(false);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
@@ -48,7 +60,12 @@ const UploadPage: React.FC = () => {
     if (files[0]) {
       const reader = new FileReader();
       reader.onload = () => {
+        setOriginalSrc(reader.result as string);
         setPlayerSrc(reader.result as string);
+        setCrop({ x: 0, y: 0 });
+        setZoom(1);
+        setRotation(0);
+        setCroppedArea(null);
         setCropMode(true);
       };
       reader.readAsDataURL(files[0]);
@@ -67,8 +84,14 @@ const UploadPage: React.FC = () => {
   }, []);
 
   const saveCrop = async () => {
-    if (!playerSrc || !croppedArea) return;
-    const cropped = await getCroppedImg(playerSrc, croppedArea);
+    if (!originalSrc || !croppedArea) return;
+    let cropped: string;
+    try {
+      cropped = await getCroppedImg(originalSrc, croppedArea, rotation);
+    } catch {
+      toast.error('Could not crop this photo. Please try another image.');
+      return;
+    }
     setPlayerSrc(cropped);
     setPlayerImage(cropped);
     setCropMode(false);
@@ -174,7 +197,7 @@ const UploadPage: React.FC = () => {
               <GlassCard neon="primary">
                 <div className="relative w-full aspect-square max-h-[400px] rounded-xl overflow-hidden mb-4">
                   <Cropper
-                    image={playerSrc}
+                    image={originalSrc || playerSrc}
                     crop={crop}
                     zoom={zoom}
                     rotation={rotation}
@@ -185,6 +208,9 @@ const UploadPage: React.FC = () => {
                     onCropComplete={handleCropComplete}
                   />
                 </div>
+                <p className="text-sm text-[#94a3b8] text-center mb-4">
+                  Drag the photo to center your face inside the circle. Use the slider to zoom in.
+                </p>
 
                 <div className="flex items-center justify-center gap-4 mb-4">
                   <button onClick={() => setZoom(z => Math.max(1, z - 0.1))} className="glass p-2 rounded-lg hover:bg-white/10">

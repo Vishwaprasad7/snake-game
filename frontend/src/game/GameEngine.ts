@@ -1,9 +1,17 @@
 import { GameState, GameMode, Direction, SnakeSegment, FoodItem, PowerUp } from '../types';
 import { getComboMultiplier, POWER_UP_CONFIG, getEatenMessage } from '../utils/constants';
 
-const GRID_SIZE = 20;
+const GRID_SIZE = 14;
 const INITIAL_SPEED = 120;
 const COMBO_TIMEOUT = 2000;
+
+// Preserve the photo's proportions when fitting it into a circular tile.
+function drawSquarePhoto(ctx: CanvasRenderingContext2D, image: HTMLImageElement, x: number, y: number, size: number) {
+  const side = Math.min(image.naturalWidth, image.naturalHeight);
+  if (!side) return;
+  ctx.drawImage(image, (image.naturalWidth - side) / 2, (image.naturalHeight - side) / 2,
+    side, side, x, y, size, size);
+}
 
 export interface GameCallbacks {
   onScoreChange: (score: number) => void;
@@ -499,7 +507,7 @@ export class GameEngine {
   private drawSnake() {
     const ctx = this.ctx;
     const ts = this.tileSize;
-    const padding = 2;
+    const padding = 1;
 
     // Draw body segments (backwards so head is on top)
     for (let i = this.state.snake.length - 1; i >= 0; i--) {
@@ -520,7 +528,7 @@ export class GameEngine {
         ctx.arc(x + ts / 2, y + ts / 2, size / 2, 0, Math.PI * 2);
         ctx.closePath();
         ctx.clip();
-        ctx.drawImage(this.playerImage, x + padding, y + padding, size, size);
+        drawSquarePhoto(ctx, this.playerImage, x + padding, y + padding, size);
         ctx.restore();
 
         // Border ring
@@ -555,7 +563,7 @@ export class GameEngine {
           ctx.arc(cx, cy, bodySize / 2, 0, Math.PI * 2);
           ctx.closePath();
           ctx.clip();
-          ctx.drawImage(this.playerImage, cx - bodySize / 2, cy - bodySize / 2, bodySize, bodySize);
+          drawSquarePhoto(ctx, this.playerImage, cx - bodySize / 2, cy - bodySize / 2, bodySize);
           ctx.restore();
         } else {
           // Gradient body
@@ -581,7 +589,7 @@ export class GameEngine {
       const y = food.y * ts;
       const img = this.friendImages[food.friendIndex];
       const bounce = Math.sin(time * 3 + food.x) * 2;
-      const padding = 2;
+      const padding = 1;
       const size = ts - padding * 2;
 
       if (img) {
@@ -594,7 +602,7 @@ export class GameEngine {
         ctx.arc(x + ts / 2, y + ts / 2 + bounce, size / 2, 0, Math.PI * 2);
         ctx.closePath();
         ctx.clip();
-        ctx.drawImage(img, x + padding, y + padding + bounce, size, size);
+        drawSquarePhoto(ctx, img, x + padding, y + padding + bounce, size);
         ctx.restore();
 
         // Pink border
